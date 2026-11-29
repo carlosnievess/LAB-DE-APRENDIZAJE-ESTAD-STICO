@@ -4,7 +4,7 @@ applyTo: "**/*.ipynb,**/*.py"
 
 # Estructuras de Python autorizadas en LAB - G
 
-Estas reglas se aplican al código Python y a los notebooks. La lista reúne todo lo visto en clase en `PRIMER PARCIAL` y `SEGUNDO PARCIAL`, y crece conforme se agregan notebooks nuevos a la carpeta. Si una función, clase o procedimiento no está aquí ni aparece en el enunciado o el código inicial de la actividad actual, no debe proponerse.
+Estas reglas se aplican al código Python y a los notebooks. La lista reúne todo lo visto en clase en `PRIMER PARCIAL`, `SEGUNDO PARCIAL` y `TERCER PARCIAL`, y crece conforme se agregan notebooks nuevos a la carpeta. Si una función, clase o procedimiento no está aquí ni aparece en el enunciado o el código inicial de la actividad actual, no debe proponerse.
 
 ## Librerías permitidas
 
@@ -25,6 +25,10 @@ Estas reglas se aplican al código Python y a los notebooks. La lista reúne tod
 - `sklearn.compose`: `ColumnTransformer`
 - `sklearn.pipeline`: `Pipeline` y `make_pipeline`
 - `sklearn.datasets`: `fetch_california_housing`, `load_iris`, `fetch_lfw_people` y `datasets.load_digits()`
+- `sklearn.tree`: `DecisionTreeRegressor` y `plot_tree`
+- `sklearn.ensemble`: `RandomForestRegressor`, `GradientBoostingRegressor` y `RandomForestClassifier` (este último solo se importó)
+- `sklearn.utils`: `resample`
+- `xgboost`: `XGBRegressor` (solo se importó y se consultó con `XGBRegressor?`; todavía no se ajustó en clase)
 - `statsmodels.api as sm` únicamente en los casos permitidos por las instrucciones generales
 - `variance_inflation_factor` únicamente para VIF
 
@@ -399,6 +403,67 @@ y_pred = (prob >= 0.5).astype(int)
 ## Exploración de datos para clasificación
 
 Además de lo del primer parcial, se vieron `astype("category")`, `df.boxplot(column=..., by=...)` con `plt.suptitle("")`, y `df.plot.scatter(x=..., y=..., c=..., colormap="PiYG_r", alpha=0.5)`.
+
+## Árboles de decisión
+
+Sigue `arboles_de_decision.ipynb`. La varianza muestral de un grupo se calcula a mano con `((grupo - grupo.mean())**2).sum() / (len(grupo) - 1)`, y el umbral de un corte se busca con una función `objetivo(x)` que suma la varianza de los dos grupos y una rejilla recorrida con un ciclo.
+
+```python
+dtr = DecisionTreeRegressor(random_state=67)
+dtr.fit(X_train, y_train)
+dtr.score(X_train, y_train)
+dtr.score(X_test, y_test)
+
+plt.figure(figsize=(20, 15))
+plot_tree(dtr, feature_names=X.columns, filled=True)
+plt.tight_layout()
+plt.show()
+```
+
+- El árbol sin límite de profundidad da R cuadrada de 1 en train. Se compara contra `LinearRegression` con `train_test_split` y una tabla con la R cuadrada de train y de test.
+
+## Bootstrap, bagging y boosting
+
+Sigue `Bootstrap.ipynb`, `Bagging.ipynb` y `Boosting.ipynb`:
+
+```python
+# bootstrap: remuestreo con reemplazo y un ajuste por semilla
+beta_TV = []
+for seed in range(10000):
+    Xb, yb = resample(X, y, random_state=seed)
+    lr = LinearRegression()
+    lr.fit(Xb, yb)
+    beta_TV.append(lr.coef_[0])
+np.mean(beta_TV)
+np.std(beta_TV, ddof=1)
+
+# bagging manual: 10 árboles con 3 características al azar y bootstrap
+trees = []
+np.random.seed(42)
+for _ in range(10):
+    features = np.random.choice(X.columns, 3, replace=False)
+    X_resampled, y_resampled = resample(X[features], y)
+    tree = DecisionTreeRegressor(random_state=42)
+    tree.fit(X_resampled, y_resampled)
+    trees.append((tree, features,))
+
+y_bag = 0
+for tree, features in trees:
+    y_bag = y_bag + tree.predict(X[features])
+y_bag = y_bag / 10
+
+# random forest y gradient boosting
+bosque = RandomForestRegressor(n_estimators=15, max_depth=3, min_samples_leaf=4, min_samples_split=4, random_state=26)
+boost = GradientBoostingRegressor(n_estimators=15, max_depth=3, min_samples_leaf=4, min_samples_split=4, random_state=26)
+bosque.fit(X_train, y_train)
+bosque.score(X_test, y_test)
+```
+
+- La R cuadrada manual es `1 - (np.sum(residuos**2) / np.sum((y - np.mean(y))**2))`.
+- `RandomForestRegressor` también se usó con `max_features=3` y `bootstrap=True`, y con sus valores por defecto para comparar contra el modelo restringido.
+- Para revisar un ensamble ajustado se vieron `get_params()`, `estimators_` y `get_depth()` de cada árbol (en boosting, `tree[0].get_depth()`).
+- En el bootstrap, `sm.OLS` se usó para comparar sus errores estándar con la desviación de los coeficientes remuestreados.
+- No se han visto `DecisionTreeClassifier`, `XGBClassifier`, `BaggingRegressor` ni el ajuste de `XGBRegressor`.
 
 ## Respuesta a comentarios
 
