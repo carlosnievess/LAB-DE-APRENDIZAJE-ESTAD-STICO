@@ -25,8 +25,10 @@ Estas reglas se aplican al código Python y a los notebooks. La lista reúne tod
 - `sklearn.compose`: `ColumnTransformer`
 - `sklearn.pipeline`: `Pipeline` y `make_pipeline`
 - `sklearn.datasets`: `fetch_california_housing`, `load_iris`, `fetch_lfw_people` y `datasets.load_digits()`
-- `sklearn.tree`: `DecisionTreeRegressor` y `plot_tree`
+- `sklearn.tree`: `DecisionTreeRegressor`, `DecisionTreeClassifier` y `plot_tree`
 - `sklearn.ensemble`: `RandomForestRegressor`, `GradientBoostingRegressor` y `RandomForestClassifier` (este último solo se importó)
+- `sklearn.inspection`: `permutation_importance` y `PartialDependenceDisplay`
+- `pymc as pm` y `pymc_bart as pmb`, solo para BART como en `Lab 8.3 - Árboles de decisión.ipynb`
 - `sklearn.utils`: `resample`
 - `xgboost`: `XGBRegressor` (solo se importó y se consultó con `XGBRegressor?`; todavía no se ajustó en clase)
 - `statsmodels.api as sm` únicamente en los casos permitidos por las instrucciones generales
@@ -463,7 +465,62 @@ bosque.score(X_test, y_test)
 - `RandomForestRegressor` también se usó con `max_features=3` y `bootstrap=True`, y con sus valores por defecto para comparar contra el modelo restringido.
 - Para revisar un ensamble ajustado se vieron `get_params()`, `estimators_` y `get_depth()` de cada árbol (en boosting, `tree[0].get_depth()`).
 - En el bootstrap, `sm.OLS` se usó para comparar sus errores estándar con la desviación de los coeficientes remuestreados.
-- No se han visto `DecisionTreeClassifier`, `XGBClassifier`, `BaggingRegressor` ni el ajuste de `XGBRegressor`.
+- No se han visto `XGBClassifier`, `BaggingRegressor` ni el ajuste de `XGBRegressor`.
+
+## Árboles de clasificación, poda, importancia y BART
+
+Sigue `Lab 8.3 - Árboles de decisión.ipynb` (laboratorio 8.3 de ISLR pasado de R a Python). Las variables de texto se pasan a números antes del árbol, con `map()` si tienen orden y `np.where()` si son Yes/No.
+
+```python
+arbol = DecisionTreeClassifier(criterion="entropy", min_samples_split=10, min_samples_leaf=5, random_state=0)
+arbol.fit(X_train, y_train)
+arbol.get_n_leaves()
+arbol.feature_importances_
+plot_tree(arbol, feature_names=X.columns, class_names=arbol.classes_, filled=True)
+
+# poda por costo-complejidad con K-Fold explícito
+alphas = arbol.cost_complexity_pruning_path(X_train, y_train).ccp_alphas
+kf = KFold(n_splits=10, shuffle=True, random_state=7)
+resultados = []
+for a in alphas:
+    errores = 0
+    for train, test in kf.split(X_train):
+        modelo = DecisionTreeClassifier(criterion="entropy", min_samples_split=10, min_samples_leaf=5, ccp_alpha=a, random_state=0)
+        modelo.fit(X_train.iloc[train], y_train.iloc[train])
+        errores = errores + (modelo.predict(X_train.iloc[test]) != y_train.iloc[test]).sum()
+    modelo = DecisionTreeClassifier(criterion="entropy", min_samples_split=10, min_samples_leaf=5, ccp_alpha=a, random_state=0)
+    modelo.fit(X_train, y_train)
+    resultados.append([modelo.get_n_leaves(), errores, a])
+cv_arbol = pd.DataFrame(resultados, columns=["Hojas", "Errores", "Alpha"])
+mejor = cv_arbol[cv_arbol["Errores"] == cv_arbol["Errores"].min()].iloc[-1]
+```
+
+- En regresión el mismo ciclo guarda `np.mean(mse)` con `mean_squared_error` y usa `DecisionTreeRegressor`.
+- El accuracy se calcula con `mat = confusion_matrix(y_test, y_pred)` y `(mat[0, 0] + mat[1, 1]) / mat.sum()`.
+- Bagging como `RandomForestRegressor(n_estimators=500, max_features=p)` con todas las variables, y random forest con `max_features` menor.
+- Importancia por permutación con `permutation_importance(modelo, X_test, y_test, n_repeats=10, random_state=1)` y `perm.importances_mean`, junto a `feature_importances_`, graficadas con `ax.barh()`.
+- Dependencia parcial con `PartialDependenceDisplay.from_estimator(boost, X_train, ["rm", "lstat"])`.
+- Boosting con `GradientBoostingRegressor(n_estimators=5000, max_depth=4, learning_rate=0.001)` y la influencia relativa como `feature_importances_ * 100`.
+- BART con PyMC:
+
+```python
+with pm.Model() as modelo_bart:
+    X_datos = pm.Data("X_datos", X_train.values)
+    mu = pmb.BART("mu", X_datos, y_train.values, m=200)
+    sigma = pm.HalfNormal("sigma", 10)
+    y_obs = pm.Normal("y_obs", mu=mu, sigma=sigma, observed=y_train.values, shape=mu.shape)
+    traza = pm.sample(draws=1000, tune=1000, chains=1, random_seed=1)
+
+with modelo_bart:
+    pm.set_data({"X_datos": X_test.values})
+    pred = pm.sample_posterior_predictive(traza, var_names=["mu"], sample_vars=["mu"], random_seed=1)
+y_bart = pred.posterior_predictive["mu"].mean(dim=["chain", "draw"]).values
+
+inclusion = pmb.get_variable_inclusion(traza, X_train)
+pd.Series(inclusion[0], index=inclusion[1])
+```
+
+- Sin `sample_vars=["mu"]` la predicción copia los valores de entrenamiento y el MSE de prueba sale mal.
 
 ## Respuesta a comentarios
 

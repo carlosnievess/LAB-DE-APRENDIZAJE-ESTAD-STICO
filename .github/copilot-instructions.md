@@ -64,10 +64,11 @@ Este es el uso principal durante los exámenes. Cuando una celda tenga un coment
 - Bootstrap con `resample` y distribución de los coeficientes de una regresión: `Bootstrap.ipynb`.
 - Bagging manual con árboles y características al azar, y `RandomForestRegressor`: `Bagging.ipynb`.
 - `RandomForestRegressor` y `GradientBoostingRegressor` con y sin restricciones, y profundidad de sus árboles: `Boosting.ipynb`.
+- `DecisionTreeClassifier`, poda por costo-complejidad con `ccp_alpha` y K-Fold, bagging y random forest con 500 árboles, `permutation_importance`, `PartialDependenceDisplay`, boosting con 5,000 árboles y BART con `pymc_bart`: `Lab 8.3 - Árboles de decisión.ipynb`.
 
 ## Herramientas que todavía no se han visto
 
-No uses `DecisionTreeClassifier`, `XGBClassifier` ni el ajuste de `XGBRegressor` (solo se importó), salvo que el enunciado los pida. No uses `PolynomialFeatures`, `cross_validate`, clases personalizadas ni otras herramientas que no aparezcan en la lista autorizada. Esta lista cambia conforme se ven temas nuevos en clase: lo que aparezca en un notebook nuevo de la carpeta pasa a estar autorizado.
+No uses `XGBClassifier` ni el ajuste de `XGBRegressor` (solo se importó), salvo que el enunciado los pida. No uses `PolynomialFeatures`, `cross_validate`, clases personalizadas ni otras herramientas que no aparezcan en la lista autorizada. Esta lista cambia conforme se ven temas nuevos en clase: lo que aparezca en un notebook nuevo de la carpeta pasa a estar autorizado.
 
 - No uses Statsmodels salvo que la actividad pida inferencia, significancia, intervalos, influencia, leverage, VIF o un resumen estadístico de una regresión lineal, y exista un ejemplo equivalente en los notebooks.
 - `cross_val_score` solo se ha visto con `scoring="roc_auc"` y un `KFold`; para el MSE y LOOCV conserva los ciclos explícitos vistos en clase.

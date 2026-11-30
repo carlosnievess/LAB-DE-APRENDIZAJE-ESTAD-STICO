@@ -58,7 +58,7 @@ Al empezar una actividad de esta materia, compara la carpeta con lo registrado a
 - Después dile al alumno, antes de empezar la actividad, qué notebook detectaste y qué quedó permitido.
 - Si no hay cambios, no digas nada y sigue con la actividad.
 
-Última revisión: commit `35ac237` (29 nov 2026).
+Última revisión: commit `a3d0d0b` (29 nov 2026), más `Lab 8.3 - Árboles de decisión` sin commit.
 
 ## Notebooks registrados
 
@@ -71,7 +71,9 @@ SEGUNDO PARCIAL: `04_Ingenieria_inversa`, `Lab - C1`, `Lab - C2`, `Lab - C3`,
 `Laboratorio de métodos de búsqueda`, `MLP con hiperparámetros(neuronas)`, `Optimización Bayesiana`,
 `Regresión_logística`, `proyecto-bank-marketing/proyecto_bank_marketing`, `EXAMEN2`, `CORRECCIONES_E2`.
 
-TERCER PARCIAL: `arboles_de_decision`, `Bootstrap`, `Bagging`, `Boosting`.
+TERCER PARCIAL: `arboles_de_decision`, `Bootstrap`, `Bagging`, `Boosting`, `Lab 8.3 - Árboles de decisión`.
+
+`P03 - Árboles de decisión` es el proyecto en equipo del alumno y no cuenta como material de clase.
 
 `EXAMEN2` es el segundo examen del alumno y no cuenta como material de clase, así que no agrega nada a
 la lista de lo permitido (sus comprensiones de listas, `np.vstack`, `size=(n, 3)` en
@@ -97,3 +99,4 @@ la lista de lo permitido (sus comprensiones de listas, `np.vstack`, `size=(n, 3)
 | Tercero | Bagging: promedio de 10 árboles y random forest con Motor Trend | Terminado (23 nov 2026) |
 | Tercero | Boosting: random forest y gradient boosting con Advertising | Terminado (26 nov 2026) |
 | Tercero | P03, proyecto en equipo: impago en tarjetas de crédito con Random Forest y XGBoost | En curso |
+| Tercero | Lab 8.3 de ISLR en Python: árboles de clasificación y regresión con poda, bagging, random forest, boosting y BART con Carseats y Boston | Terminado (29 nov 2026) |
